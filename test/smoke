@@ -5,39 +5,69 @@ if command -v wkhtmltopdf >/dev/null || [[ -x /usr/local/bin/wkhtmltopdf ]]; the
   echo 'ERROR: use a clean environment without a system wkhtmltopdf' >&2
   exit 1
 fi
+if command -v wkhtmltoimage >/dev/null || [[ -x /usr/local/bin/wkhtmltoimage ]]; then
+  echo 'ERROR: use a clean environment without a system wkhtmltoimage' >&2
+  exit 1
+fi
 build_dir=$(cd -- "$1" && pwd)
 mkdir -p -- "$2"
 output_dir=$(cd -- "$2" && pwd)
-fixture=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/fixture.html
+test_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+fixture="$test_dir/fixture.html"
+image_fixture="$test_dir/image-fixture.html"
 runtime="$build_dir/.wkhtmltopdf"
-wk="$runtime/bin/wkhtmltopdf"
-version=$("$wk" --version -)
-[[ $version == 'wkhtmltopdf 0.12.6.1 (with patched qt)' ]]
-echo "$version"
-"$wk" --license - > "$output_dir/license.txt"
-export LD_LIBRARY_PATH="$runtime/root/usr/lib/x86_64-linux-gnu:$runtime/root/lib/x86_64-linux-gnu"
+pdf_wk="$runtime/bin/wkhtmltopdf"
+image_wk="$build_dir/bin/wkhtmltoimage"
+[[ -x $pdf_wk ]] || { echo 'ERROR: PDF wrapper is missing' >&2; exit 1; }
+[[ -x $image_wk ]] || { echo 'ERROR: /app/bin/wkhtmltoimage wrapper is missing' >&2; exit 1; }
+profile="$build_dir/.profile.d/wkhtmltopdf.sh"
+if grep -q 'LD_LIBRARY_PATH' "$profile"; then
+  echo 'ERROR: profile exports LD_LIBRARY_PATH globally' >&2
+  exit 1
+fi
+pdf_version=$("$pdf_wk" --version -)
+image_version=$("$image_wk" --version)
+[[ $pdf_version == 'wkhtmltopdf 0.12.6.1 (with patched qt)' ]]
+[[ $image_version == 'wkhtmltoimage 0.12.6.1 (with patched qt)' ]]
+echo "$pdf_version"
+echo "$image_version"
+"$pdf_wk" --license - > "$output_dir/license.txt"
+[[ -s "$output_dir/license.txt" ]]
+[[ -s "$runtime/licenses/wkhtmltox-license.txt" ]]
+library_path="$runtime/root/usr/lib/x86_64-linux-gnu:$runtime/root/lib/x86_64-linux-gnu:$runtime/root/usr/local/lib"
+export LD_LIBRARY_PATH="$library_path"
 export FONTCONFIG_FILE="$runtime/etc/fonts/fonts.conf"
-export XDG_CACHE_HOME="${XDG_CACHE_HOME:-/tmp/wkhtmltopdf-$UID}"
+export XDG_CACHE_HOME="${XDG_CACHE_HOME:-/tmp/wkhtmltox-$UID}"
 for family in 'DejaVu Sans' 'DejaVu Serif' 'DejaVu Sans Mono' 'Nimbus Roman' 'Nimbus Sans'; do
   match=$("$runtime/root/usr/bin/fc-match" --format '%{family}|%{file}\n' "$family")
   echo "$match"
   font_file=$(readlink -f -- "${match#*|}")
   [[ $match == "$family"* && $font_file == "$runtime/root/usr/share/fonts/"* ]]
 done
-ldd "$runtime/root/usr/local/bin/wkhtmltopdf" > "$output_dir/ldd.txt"
-if grep -q 'not found' "$output_dir/ldd.txt"; then exit 1; fi
-# Only glibc and its loader can come from the base image. This also permits
-# a test in an existing image after its old renderer has been hidden.
-while read -r name arrow resolved rest; do
-  [[ $arrow == '=>' ]] || continue
-  case "$name" in
-    libc.so.*|libm.so.*|libdl.so.*|librt.so.*|libpthread.so.*|libresolv.so.*|libutil.so.*|ld-linux-*.so.*) continue ;;
-  esac
-  [[ $resolved == "$runtime/root/"* ]] || {
-    echo "ERROR: $name was loaded outside the bundle: $resolved" >&2
+check_dependencies() {
+  local binary=$1
+  local output=$2
+  local executable="$runtime/root/usr/local/bin/$binary"
+  ldd "$executable" > "$output"
+  if grep -q 'not found' "$output"; then
+    echo "ERROR: $binary has an unresolved library" >&2
     exit 1
-  }
-done < "$output_dir/ldd.txt"
-"$wk" --zoom 1.2 --page-size Letter "$fixture" - > "$output_dir/file.pdf"
-"$wk" --zoom 1.2 --page-size Letter - - < "$fixture" > "$output_dir/stdin.pdf"
-echo 'Version, license, bundled font paths, and PDF generation passed'
+  fi
+  while read -r name arrow resolved rest; do
+    [[ $arrow == '=>' ]] || continue
+    case "$name" in
+      libc.so.*|libm.so.*|libdl.so.*|librt.so.*|libpthread.so.*|libresolv.so.*|libutil.so.*|ld-linux-*.so.*) continue ;;
+    esac
+    [[ $resolved == "$runtime/root/"* ]] || {
+      echo "ERROR: $binary loaded $name outside the bundle: $resolved" >&2
+      exit 1
+    }
+  done < "$output"
+}
+check_dependencies wkhtmltopdf "$output_dir/ldd-pdf.txt"
+check_dependencies wkhtmltoimage "$output_dir/ldd-image.txt"
+"$pdf_wk" --zoom 1.2 --page-size Letter "$fixture" - > "$output_dir/file.pdf"
+"$pdf_wk" --zoom 1.2 --page-size Letter - - < "$fixture" > "$output_dir/stdin.pdf"
+"$image_wk" "$image_fixture" "$output_dir/image.png"
+[[ -s "$output_dir/image.png" ]]
+echo 'Version, license, bundled font paths, PDF and PNG generation passed'

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+wrapper_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+runtime=$(cd -- "$wrapper_dir/../.wkhtmltopdf" && pwd)
+exec "$runtime/bin/wkhtmltoimage" "$@"

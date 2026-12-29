@@ -1,0 +1,54 @@
+name: Heroku-24 buildpack verification
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run platform and wrapper unit tests
+        run: bash test/run-unit-tests.sh
+
+      - name: Build a clean Heroku-24 app directory
+        env:
+          STACK: heroku-24
+        run: |
+          mkdir -p test-output/app test-output/cache test-output/env test-output/results
+          bin/detect test-output/app
+          bin/compile test-output/app test-output/cache test-output/env
+
+      - name: Verify PDF, image, fonts, and runtime dependency closure
+        run: |
+          test/smoke test-output/app test-output/results
+          python3 test/verify-image.py test-output/results
+
+      - name: Verify failed compilation cleans temporary output
+        env:
+          STACK: heroku-24
+        run: bash test/failure-cleanup-test.sh
+
+      - name: Install Poppler and verify PDF content
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils
+          python3 test/verify-pdfs.py
+
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: heroku-24-buildpack-evidence
+          path: |
+            test-output/results/
+            test-output/app/.wkhtmltopdf/packages.tsv
+            test-output/app/.wkhtmltopdf/packages.sha256
+            test-output/app/.wkhtmltopdf/wkhtmltox-package.tsv
+            test-output/app/.wkhtmltopdf/licenses/

@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ -f "${1:?BUILD_DIR is required}/.wkhtmltopdf-buildpack" ]]; then
-  echo 'wkhtmltopdf'
-else
-  echo 'wkhtmltopdf: add .wkhtmltopdf-buildpack to opt in' >&2
-  exit 1
-fi
+
+buildpack=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=/dev/null
+source "$buildpack/lib/platform.sh"
+
+[[ $# == 1 ]] || wkhtmltopdf_fail 'usage: detect BUILD_DIR'
+wkhtmltopdf_validate_current_platform
+echo 'wkhtmltopdf'
