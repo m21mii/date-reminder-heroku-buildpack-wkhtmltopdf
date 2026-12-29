@@ -61,9 +61,10 @@ The PDF verifier requires Poppler tools.
 
 ## Maintenance
 
-NaN
-NaN
-NaN
+- [Project changes from upstream](PROJECT_CHANGES.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
+- [Security and residual risk](SECURITY.md)
+- [Upstream synchronization checklist](UPSTREAM_SYNC_CHECKLIST.md)
 
 ## Limitations
 

@@ -27,7 +27,22 @@ jobs:
 
       - name: Verify PDF, image, fonts, and runtime dependency closure
         run: |
+          sha256sum --check test/baseline-fixtures.sha256
           test/smoke test-output/app test-output/results
+          mkdir -p test-output/results/baselines
+          for name in english chinese multi-column-long empty-cells wrapped-content; do
+            test-output/app/bin/wkhtmltoimage \
+              "test/baseline-fixtures/$name.html" \
+              "test-output/results/baselines/$name.png"
+          done
+          test-output/app/bin/wkhtmltoimage \
+            test/baseline-fixtures/local-resource-probe.html \
+            test-output/results/local-blocked.png
+          python3 test/verify-local-resource.py blocked test-output/results/local-blocked.png
+          test-output/app/bin/wkhtmltoimage --enable-local-file-access \
+            test/baseline-fixtures/local-resource-probe.html \
+            test-output/results/local-allowed.png
+          python3 test/verify-local-resource.py allowed test-output/results/local-allowed.png
           python3 test/verify-image.py test-output/results
 
       - name: Verify failed compilation cleans temporary output

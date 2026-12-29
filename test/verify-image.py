@@ -103,6 +103,29 @@ def main():
         assert visible > 20, f'{label} did not render visible glyphs: {visible} dark pixels'
         print(f'{label}: {visible} visible dark pixels')
 
+    baselines = {
+        'english': (1024, 117),
+        'chinese': (1024, 117),
+        'multi-column-long': (1024, 259),
+        'empty-cells': (1024, 142),
+        'wrapped-content': (1024, 205),
+    }
+    baseline_dir = results / 'baselines'
+    for name, (expected_width, expected_height) in baselines.items():
+        width, height, bpp, rows = decode_png(baseline_dir / f'{name}.png')
+        visible = dark_pixels(rows, bpp, threshold=200)
+        assert abs(width - expected_width) <= 8, (
+            f'{name}: width {width} differs from Heroku-22 baseline {expected_width}'
+        )
+        assert abs(height - expected_height) <= 30, (
+            f'{name}: height {height} differs from Heroku-22 baseline {expected_height}'
+        )
+        assert visible > 100, f'{name}: table appears blank: {visible} dark pixels'
+        print(
+            f'baseline {name}: {width}x{height} '
+            f'(Heroku-22 {expected_width}x{expected_height}), dark={visible}'
+        )
+
 
 if __name__ == '__main__':
     main()

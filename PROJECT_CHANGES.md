@@ -27,6 +27,10 @@
   Akaya Kanadaka.
 - A GitHub Actions Ubuntu 24.04 workflow performs a clean build and keeps the
   generated verification evidence.
+- Baseline fixtures and a local-resource policy probe verify default local
+  resource blocking while confirming existing tables still render.
+- SECURITY.md records the unmaintained wkhtmltox residual risk, trusted-input
+  boundary, process isolation, and update response.
 
 The upstream MIT LICENSE file is preserved. These differences are recorded
 here instead of rewriting the imported baseline commit.
