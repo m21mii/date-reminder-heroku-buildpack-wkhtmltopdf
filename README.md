@@ -37,6 +37,12 @@ Both patched-Qt executables are retained. The packaged C API library remains in 
 Noble packages are downloaded from signed Ubuntu indexes and extracted without running maintainer scripts.
 Package versions and hashes are recorded in packages.tsv and packages.sha256.
 
+Project fonts are copied directly into the runtime under
+usr/share/fonts/truetype/project, inside the same .wkhtmltopdf directory.
+They include WenQuanYi Micro Hei and Zen Hei for Chinese, Krub for Thai,
+and Akaya Kanadaka for Kannada. Sources, versions, hashes, copyright
+notices, and full license texts are under fonts/.
+
 ## Verification
 
 The GitHub Actions workflow runs on ubuntu-24.04 and performs a clean compile, dependency closure checks, PDF generation, and PNG generation.
@@ -63,5 +69,6 @@ NaN
 
 wkhtmltox is no longer maintained. Render only trusted HTML.
 Version 0.12.6 blocks local resources by default; do not add --enable-local-file-access unless the application explicitly requires and permits it.
-The upstream font set does not provide full CJK or emoji coverage. Chinese font assets are maintained separately in the project mirror when required by the application.
+The bundled project fonts cover the tested Chinese, Thai, and Kannada samples.
+Emoji coverage is not included.
 Rendering can differ across runtime and font updates, so representative documents must be checked before changing the pinned commit.

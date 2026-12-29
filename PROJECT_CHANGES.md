@@ -19,6 +19,12 @@
   stable application-relative image command.
 - Tests cover platform detection, wrapper argument/exit-code/environment
   behavior, both ldd graphs, PDF output, and PNG output.
+- Project font assets and license texts under fonts/ are copied into the
+  self-contained runtime directory. No external font buildpack or .fonts
+  directory is required.
+- Image verification checks visible glyph pixels independently for
+  WenQuanYi Micro Hei Chinese, WenQuanYi Zen Hei Chinese, Krub Thai, and
+  Akaya Kanadaka.
 - A GitHub Actions Ubuntu 24.04 workflow performs a clean build and keeps the
   generated verification evidence.
 

@@ -21,10 +21,9 @@
 
        python3 test/verify-pdfs.py
 
-6. Inspect test-output/results/image.png and
-   test-output/results/preview.png. Once project fonts are bundled, verify
-   that representative Chinese and other CJK text is visible without missing
-   glyph boxes.
+6. Confirm verify-image.py reports visible dark glyphs in all four bands of
+   test-output/results/font-scripts.png, then inspect that image and
+   test-output/results/preview.png for missing glyph boxes or layout errors.
 7. Confirm packages.tsv, packages.sha256, wkhtmltox-package.tsv, and
    licenses/wkhtmltox-license.txt are present in the compiled app directory.
 8. Verify failure cleanup: interrupted or failed compilation removes its

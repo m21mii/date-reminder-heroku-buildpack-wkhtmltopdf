@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the generated PNG header and confirm it contains visible pixels."""
+"""Verify generated PNG structure and visible font-script glyphs."""
 from pathlib import Path
 import argparse
 import struct
@@ -43,7 +43,7 @@ def decode_png(path: Path):
     raw = zlib.decompress(bytes(compressed))
     assert len(raw) == height * (stride + 1), 'unexpected decompressed PNG size'
     previous = bytearray(stride)
-    dark_pixels = 0
+    rows = []
     for y in range(height):
         start = y * (stride + 1)
         mode = raw[start]
@@ -62,23 +62,46 @@ def decode_png(path: Path):
                 row[i] = (row[i] + paeth(left, up, upper_left)) & 0xff
             elif mode != 0:
                 raise AssertionError(f'unsupported PNG filter: {mode}')
-        for x in range(0, stride, bpp):
-            if min(row[x:x + 3]) < 245:
-                dark_pixels += 1
+        rows.append(row)
         previous = row
-    return width, height, dark_pixels
+    return width, height, bpp, rows
+
+
+def dark_pixels(rows, bpp, y0=0, y1=None, threshold=245):
+    total = 0
+    for row in rows[y0:y1]:
+        for x in range(0, len(row), bpp):
+            if min(row[x:x + 3]) < threshold:
+                total += 1
+    return total
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('results', nargs='?', default='test-output/results')
     args = parser.parse_args()
-    image = Path(args.results) / 'image.png'
-    width, height, dark_pixels = decode_png(image)
+    results = Path(args.results)
+
+    width, height, bpp, rows = decode_png(results / 'image.png')
+    visible = dark_pixels(rows, bpp)
     assert width > 300, f'image width too small: {width}'
     assert height > 80, f'image height too small: {height}'
-    assert dark_pixels > 100, f'image appears blank: {dark_pixels} dark pixels'
-    print(f'image: {width}x{height}, {dark_pixels} visible dark pixels')
+    assert visible > 100, f'image appears blank: {visible} dark pixels'
+    print(f'image: {width}x{height}, {visible} visible dark pixels')
+
+    width, height, bpp, rows = decode_png(results / 'font-scripts.png')
+    assert width > 300, f'font fixture width too small: {width}'
+    assert height >= 240, f'font fixture height too small: {height}'
+    scripts = [
+        ('WenQuanYi Micro Hei Chinese', 0, 60),
+        ('WenQuanYi Zen Hei Chinese', 60, 120),
+        ('Krub Thai', 120, 180),
+        ('Akaya Kanadaka', 180, 240),
+    ]
+    for label, y0, y1 in scripts:
+        visible = dark_pixels(rows, bpp, y0, y1, threshold=200)
+        assert visible > 20, f'{label} did not render visible glyphs: {visible} dark pixels'
+        print(f'{label}: {visible} visible dark pixels')
 
 
 if __name__ == '__main__':

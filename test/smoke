@@ -15,6 +15,7 @@ output_dir=$(cd -- "$2" && pwd)
 test_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 fixture="$test_dir/fixture.html"
 image_fixture="$test_dir/image-fixture.html"
+font_fixture="$test_dir/font-scripts-fixture.html"
 runtime="$build_dir/.wkhtmltopdf"
 pdf_wk="$runtime/bin/wkhtmltopdf"
 image_wk="$build_dir/bin/wkhtmltoimage"
@@ -38,11 +39,16 @@ library_path="$runtime/root/usr/lib/x86_64-linux-gnu:$runtime/root/lib/x86_64-li
 export LD_LIBRARY_PATH="$library_path"
 export FONTCONFIG_FILE="$runtime/etc/fonts/fonts.conf"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-/tmp/wkhtmltox-$UID}"
-for family in 'DejaVu Sans' 'DejaVu Serif' 'DejaVu Sans Mono' 'Nimbus Roman' 'Nimbus Sans'; do
+for family in 'DejaVu Sans' 'DejaVu Serif' 'DejaVu Sans Mono' 'Nimbus Roman' 'Nimbus Sans' \
+  'WenQuanYi Micro Hei' 'WenQuanYi Zen Hei' 'Krub' 'Akaya Kanadaka'; do
   match=$("$runtime/root/usr/bin/fc-match" --format '%{family}|%{file}\n' "$family")
   echo "$match"
   font_file=$(readlink -f -- "${match#*|}")
   [[ $match == "$family"* && $font_file == "$runtime/root/usr/share/fonts/"* ]]
+done
+for license in Apache-2.0.txt GPL-2.0.txt Krub-OFL.txt AkayaKanadaka-OFL.txt \
+  WenQuanYiMicroHei-NOTICE.txt WenQuanYiZenHei-LICENSE.txt; do
+  [[ -s "$runtime/licenses/fonts/$license" ]] || { echo "ERROR: missing font license $license" >&2; exit 1; }
 done
 check_dependencies() {
   local binary=$1
@@ -70,4 +76,6 @@ check_dependencies wkhtmltoimage "$output_dir/ldd-image.txt"
 "$pdf_wk" --zoom 1.2 --page-size Letter - - < "$fixture" > "$output_dir/stdin.pdf"
 "$image_wk" "$image_fixture" "$output_dir/image.png"
 [[ -s "$output_dir/image.png" ]]
+"$image_wk" "$font_fixture" "$output_dir/font-scripts.png"
+[[ -s "$output_dir/font-scripts.png" ]]
 echo 'Version, license, bundled font paths, PDF and PNG generation passed'

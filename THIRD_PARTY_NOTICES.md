@@ -30,3 +30,10 @@ architectures, archive hashes, and per-file hashes are recorded in:
 Each package remains subject to the license shipped by its Ubuntu source
 package. The repository does not remove upstream license or copyright files
 from extracted packages.
+
+## Bundled fonts
+
+The project font assets are stored under fonts/files with source, version,
+and SHA-256 records in fonts/SOURCES.md. Their license texts and notices are
+stored under fonts/licenses and are copied into the built runtime together
+with the fonts.

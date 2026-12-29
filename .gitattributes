@@ -7,3 +7,6 @@
 bin/* text eol=lf
 lib/* text eol=lf
 test/smoke text eol=lf
+*.ttf binary
+*.ttc binary
+fonts/parts/* binary
