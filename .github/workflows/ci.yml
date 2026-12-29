@@ -35,9 +35,14 @@ jobs:
               "test/baseline-fixtures/$name.html" \
               "test-output/results/baselines/$name.png"
           done
+          set +e
           test-output/app/bin/wkhtmltoimage \
             test/baseline-fixtures/local-resource-probe.html \
             test-output/results/local-blocked.png
+          blocked_status=$?
+          set -e
+          test "$blocked_status" -ne 0
+          test -s test-output/results/local-blocked.png
           python3 test/verify-local-resource.py blocked test-output/results/local-blocked.png
           test-output/app/bin/wkhtmltoimage --enable-local-file-access \
             test/baseline-fixtures/local-resource-probe.html \
